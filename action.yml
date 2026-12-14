@@ -47,13 +47,16 @@ runs:
   using: "composite"
   steps:
     - name: Checkout code
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Use Node.js ${{ inputs.node-version }}
-      uses: actions/setup-node@v6
+      uses: actions/setup-node@v7
       with:
         node-version: ${{ inputs.node-version }}
         cache: ${{ (inputs.package-cache != 'false' && inputs.package-cache != '') && inputs.package-cache || '' }}
+        # setup-node enables npm caching automatically if package.json declares npm as "packageManager".
+        # Make sure that package-cache: 'false' really disables caching.
+        package-manager-cache: ${{ inputs.package-cache != 'false' && inputs.package-cache != '' }}
 
     - name: Configure npm
       shell: bash
@@ -104,8 +107,9 @@ runs:
 
     - name: Archive screenshots
       if: ${{ inputs.screenshots-path != '' }}
-      uses: actions/upload-artifact@v6
+      uses: actions/upload-artifact@v7
       with:
         path: ${{ inputs.screenshots-path }}
         retention-days: 3
-        name: artifacts-${{ inputs.node-version }}
+        # Artifact names must be unique within a workflow run (matrix of OS and Node.js versions)
+        name: artifacts-${{ inputs.os }}-${{ inputs.node-version }}
